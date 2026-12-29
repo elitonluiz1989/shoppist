@@ -15,7 +15,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -25,7 +24,6 @@ import com.elitonluiz1989.shoppist.R
 import com.elitonluiz1989.shoppist.items.ItemEvent
 import com.elitonluiz1989.shoppist.items.ItemState
 import com.elitonluiz1989.shoppist.ui.theme.ShoppistTheme
-import com.elitonluiz1989.shoppist.ui.theme.background
 
 @Composable
 fun ItemFormButton(
@@ -40,10 +38,10 @@ fun ItemFormButton(
     val labelText = stringResource(labelRes)
 
     Button(
-        shape = RoundedCornerShape(5.dp),
+        shape = RoundedCornerShape(12.dp),
         colors = ButtonDefaults.buttonColors(
-            containerColor = Color.White,
-            contentColor = background
+            containerColor = MaterialTheme.colorScheme.primary,
+            contentColor = MaterialTheme.colorScheme.onPrimary
         ),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
         onClick = {

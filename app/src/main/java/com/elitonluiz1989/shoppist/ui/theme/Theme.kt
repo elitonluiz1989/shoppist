@@ -12,17 +12,45 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 
 private val DarkColorScheme = darkColorScheme(
-    background = background,
-    primary = Color.White,
-    secondary = backgroundDark,
-    tertiary = Color.White
+    primary = BrandBlueLight,
+    onPrimary = BrandNavyDark,
+    primaryContainer = BrandNavy,
+    onPrimaryContainer = Color.White,
+    secondary = Color(0xFFBBC7DB),
+    onSecondary = Color(0xFF253140),
+    tertiary = BrandBlueContainer,
+    background = DarkBackground,
+    onBackground = DarkOnSurface,
+    surface = DarkSurface,
+    onSurface = DarkOnSurface,
+    surfaceVariant = DarkSurfaceVariant,
+    onSurfaceVariant = DarkOnSurfaceVariant,
+    outlineVariant = DarkOutlineVariant,
+    error = DarkError,
+    onError = Color(0xFF690005),
+    errorContainer = DarkErrorContainer,
+    onErrorContainer = DarkOnErrorContainer
 )
 
 private val LightColorScheme = lightColorScheme(
-    background = background,
-    primary = itemColor,
-    secondary = Color.White,
-    tertiary = Color.Gray
+    primary = BrandNavy,
+    onPrimary = Color.White,
+    primaryContainer = BrandBlueContainer,
+    onPrimaryContainer = BrandNavyDark,
+    secondary = Color(0xFF475C7A),
+    onSecondary = Color.White,
+    tertiary = Color(0xFF3E638D),
+    background = LightBackground,
+    onBackground = LightOnSurface,
+    surface = LightSurface,
+    onSurface = LightOnSurface,
+    surfaceVariant = LightSurfaceVariant,
+    onSurfaceVariant = LightOnSurfaceVariant,
+    outlineVariant = LightOutlineVariant,
+    error = LightError,
+    onError = Color.White,
+    errorContainer = LightErrorContainer,
+    onErrorContainer = LightOnErrorContainer
 )
 
 @Composable

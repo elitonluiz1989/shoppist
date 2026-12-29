@@ -1,10 +1,11 @@
 package com.elitonluiz1989.shoppist.items
 
-data class ItemFormData (
+data class ItemFormData(
     val id: Long = 0,
     val name: String = "",
     val quantity: String = "",
     val price: String = "",
+    val isChecked: Boolean = false,
     val formTouched: Boolean = false
 ) {
     val idValid: Boolean

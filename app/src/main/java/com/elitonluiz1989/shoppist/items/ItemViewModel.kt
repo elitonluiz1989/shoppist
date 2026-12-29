@@ -20,7 +20,8 @@ class ItemViewModel @Inject constructor(
         id = 0,
         name = "Item",
         quantity = 1,
-        price = 0
+        price = 0,
+        isChecked = false
     )
 
     private val _state = MutableStateFlow(
@@ -29,7 +30,8 @@ class ItemViewModel @Inject constructor(
                 id = _defaultItem.id,
                 name = _defaultItem.name,
                 quantity = _defaultItem.quantity.toString(),
-                price = ""
+                price = "",
+                isChecked = _defaultItem.isChecked
             )
         )
     )
@@ -46,9 +48,12 @@ class ItemViewModel @Inject constructor(
             is ItemEvent.UpdateQuantity -> updateQuantity(event.value)
             is ItemEvent.UpdatePrice -> updatePrice(event.value)
             is ItemEvent.UpdateForm -> updateForm(event.value)
+            is ItemEvent.ToggleChecked -> toggleChecked(event.item)
             is ItemEvent.MarkFormAsTouched -> markFormTouched()
             is ItemEvent.Add -> add()
             is ItemEvent.Delete -> delete(event)
+            is ItemEvent.ClearChecked -> clearChecked()
+            is ItemEvent.ClearAll -> clearAll()
             is ItemEvent.reset -> reset()
             is ItemEvent.Submit -> submit()
         }
@@ -63,25 +68,38 @@ class ItemViewModel @Inject constructor(
     }
 
     private fun updateQuantity(value: String) {
-        if (value.any { it.isDigit() == false }) return
+        if (value.any { !it.isDigit() }) return
 
         _state.update { it.copy(form = it.form.copy(quantity = value)) }
     }
 
     private fun updatePrice(value: String) {
-        _state.update { it.copy( form = it.form.copy(price = value.filter { it.isDigit() })) }
+        _state.update { it.copy(form = it.form.copy(price = value.filter { ch -> ch.isDigit() })) }
     }
 
     private fun updateForm(value: Item) {
-        onEvent(ItemEvent.UpdateId(value.id))
-        onEvent(ItemEvent.UpdateName(value.name))
-        onEvent(ItemEvent.UpdateQuantity(value.quantity.toString()))
-
         val price =
             if (value.price > 0) value.price.toString()
             else ""
 
-        onEvent(ItemEvent.UpdatePrice(price))
+        _state.update {
+            it.copy(
+                form = ItemFormData(
+                    id = value.id,
+                    name = value.name,
+                    quantity = value.quantity.toString(),
+                    price = price,
+                    isChecked = value.isChecked,
+                    formTouched = false
+                )
+            )
+        }
+    }
+
+    private fun toggleChecked(item: Item) {
+        viewModelScope.launch {
+            repository.upsert(item.copy(isChecked = !item.isChecked))
+        }
     }
 
     private fun markFormTouched() {
@@ -94,14 +112,15 @@ class ItemViewModel @Inject constructor(
 
             val item = Item(
                 id = state.value.form.id,
-                name = state.value.form.name,
+                name = state.value.form.name.trim(),
                 quantity = state.value.form.quantityConverted,
-                price = state.value.form.priceConverted
+                price = state.value.form.priceConverted,
+                isChecked = state.value.form.isChecked
             )
 
             repository.upsert(item)
 
-            onEvent(ItemEvent.UpdateForm(_defaultItem))
+            updateForm(_defaultItem)
         }
     }
 
@@ -112,6 +131,22 @@ class ItemViewModel @Inject constructor(
     private fun delete(event: ItemEvent.Delete) {
         viewModelScope.launch {
             repository.delete(event.item)
+        }
+    }
+
+    private fun clearChecked() {
+        viewModelScope.launch {
+            repository.deleteChecked()
+            if (state.value.form.isChecked && state.value.form.idValid) {
+                reset()
+            }
+        }
+    }
+
+    private fun clearAll() {
+        viewModelScope.launch {
+            repository.deleteAll()
+            reset()
         }
     }
 

@@ -21,7 +21,9 @@ class DatabaseModule {
             appContext,
             AppDatabase::class.java,
             "shoppist.db"
-        ).build()
+        )
+            .addMigrations(AppDatabase.MIGRATION_1_2)
+            .build()
     }
 
     @Provides
