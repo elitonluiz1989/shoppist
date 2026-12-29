@@ -13,6 +13,7 @@ fun ItemRowText(
     textAlign: TextAlign = TextAlign.Start,
     maxLines: Int = 1,
     overflow: TextOverflow = TextOverflow.Visible,
+    softWrap: Boolean = true,
     modifier: Modifier = Modifier
 ) {
     Text(
@@ -22,6 +23,7 @@ fun ItemRowText(
         textAlign = textAlign,
         maxLines = maxLines,
         overflow = overflow,
+        softWrap = softWrap,
         modifier = modifier
     )
 }

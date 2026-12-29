@@ -1,8 +1,8 @@
 [versions]
-agp = "8.10.1"
+agp = "9.5.3"
 hiltAndroid = "2.56.2"
 hiltNavigationCompose = "1.2.0"
-kotlin = "2.0.21"
+kotlin = "2.2.10"
 coreKtx = "1.16.0"
 junit = "4.13.2"
 junitVersion = "1.3.0"
@@ -17,7 +17,7 @@ appcompat = "1.7.1"
 material = "1.12.0"
 roomRuntime = "2.7.2"
 kotlinSerializationPlugin = "1.9.24"
-ksp = "2.1.21-2.0.2"
+ksp = "2.3.6"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }

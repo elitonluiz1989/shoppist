@@ -10,4 +10,8 @@
     <string name="items_screen_item_removed">Item removido</string>
     <string name="items_screen_item_removed_undo">Desfazer</string>
     <string name="items_screen_quantity_range_validation">A quantidade deve estar entre 1 e 99</string>
+    <string name="items_screen_item_edit_action">Editar item</string>
+    <string name="items_screen_item_delete_action">Remover item</string>
+    <string name="items_screen_quantity_increase">Aumentar quantidade</string>
+    <string name="items_screen_quantity_decrease">Diminuir quantidade</string>
 </resources>

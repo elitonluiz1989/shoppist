@@ -11,4 +11,8 @@
     <string name="items_screen_item_removed">Item removed</string>
     <string name="items_screen_item_removed_undo">Undo</string>
     <string name="items_screen_quantity_range_validation">The quantity must be between 1 and 99</string>
+    <string name="items_screen_item_edit_action">Edit item</string>
+    <string name="items_screen_item_delete_action">Remove item</string>
+    <string name="items_screen_quantity_increase">Increase quantity</string>
+    <string name="items_screen_quantity_decrease">Decrease quantity</string>
 </resources>

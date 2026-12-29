@@ -12,6 +12,7 @@ fun ItemRowCurrencyText(
     textAlign: TextAlign = TextAlign.Start,
     maxLines: Int = 1,
     overflow: TextOverflow = TextOverflow.Visible,
+    softWrap: Boolean = true,
     modifier: Modifier = Modifier
 ) {
     val locale = getCurrentLocale()
@@ -22,6 +23,7 @@ fun ItemRowCurrencyText(
         textAlign = textAlign,
         maxLines = maxLines,
         overflow = overflow,
+        softWrap = softWrap,
         modifier = modifier
     )
 }

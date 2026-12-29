@@ -8,6 +8,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.BasicTextField
@@ -27,12 +28,20 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.takeOrElse
 import com.elitonluiz1989.shoppist.R
+import com.elitonluiz1989.shoppist.ui.theme.ShoppistTheme
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
@@ -47,24 +56,29 @@ fun ItemFormPicker(
 ) {
     val items = remember { (1..99).map { it.toString() } }
     val interactionSource = remember { MutableInteractionSource() }
+    val resolvedTextStyle = MaterialTheme.typography.bodyLarge.merge(textStyle)
+    val labelText = stringResource(label)
+    val increaseLabel = stringResource(R.string.items_screen_quantity_increase)
+    val decreaseLabel = stringResource(R.string.items_screen_quantity_decrease)
+    val currentNumber = value.toIntOrNull() ?: 1
 
     BasicTextField(
-        value = value,
+        value = value.ifBlank { items.first() },
         onValueChange = {},
         enabled = false,
         readOnly = true,
         interactionSource = interactionSource,
-        textStyle = textStyle,
+        textStyle = resolvedTextStyle,
         decorationBox = {
             TextFieldDefaults.DecorationBox(
-                value = value,
+                value = value.ifBlank { items.first() },
                 visualTransformation = VisualTransformation.None,
                 innerTextField = {
                     InnerTextField(
                         selectedItem = value,
                         values = items,
                         onValueChange = onValueChange,
-                        textStyle = textStyle
+                        textStyle = resolvedTextStyle
                     )
                 },
                 enabled = true,
@@ -73,8 +87,10 @@ fun ItemFormPicker(
                 interactionSource = interactionSource,
                 label = {
                     Text(
-                        text = stringResource(label),
-                        color = MaterialTheme.colorScheme.secondary
+                        text = labelText,
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 },
                 container = {
@@ -87,11 +103,12 @@ fun ItemFormPicker(
                             focusedIndicatorColor = Color.Transparent,
                             unfocusedIndicatorColor = Color.Transparent,
                             disabledIndicatorColor = Color.Transparent,
-                            focusedTextColor = MaterialTheme.colorScheme.onSurface,
-                            cursorColor = MaterialTheme.colorScheme.secondary,
-                            focusedLabelColor = MaterialTheme.colorScheme.secondary,
+                            focusedTextColor = MaterialTheme.colorScheme.primary,
+                            cursorColor = MaterialTheme.colorScheme.primary,
+                            focusedLabelColor = MaterialTheme.colorScheme.primary,
+                            unfocusedLabelColor = MaterialTheme.colorScheme.primary,
                             focusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-                            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f)
+                            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.85f)
                         )
                     )
                 }
@@ -99,18 +116,36 @@ fun ItemFormPicker(
         },
         modifier = modifier
             .fillMaxWidth()
+            .heightIn(min = 56.dp)
             .focusable(interactionSource = interactionSource)
+            .semantics(mergeDescendants = true) {
+                contentDescription = "$labelText: $currentNumber"
+                customActions = listOf(
+                    CustomAccessibilityAction(increaseLabel) {
+                        val next = (currentNumber % 99) + 1
+                        onValueChange(next.toString())
+                        true
+                    },
+                    CustomAccessibilityAction(decreaseLabel) {
+                        val prev = if (currentNumber <= 1) 99 else currentNumber - 1
+                        onValueChange(prev.toString())
+                        true
+                    }
+                )
+            }
     )
 }
 
 @Preview(showBackground = true)
 @Composable
 fun ItemFormPickerPreview() {
-    ItemFormPicker(
-        label = R.string.items_screen_form_quantity,
-        value = "1",
-        onValueChange = {}
-    )
+    ShoppistTheme(dynamicColor = false) {
+        ItemFormPicker(
+            label = R.string.items_screen_form_quantity,
+            value = "1",
+            onValueChange = {}
+        )
+    }
 }
 
 @Composable
@@ -123,12 +158,16 @@ private fun InnerTextField(
     onValueChange: (String) -> Unit,
     textStyle: TextStyle,
 ) {
+    val density = LocalDensity.current
     val listScrollMiddle = Int.MAX_VALUE / 2
     val listStartIndex = listScrollMiddle - listScrollMiddle % values.size
     val state = rememberLazyListState(initialFirstVisibleItemIndex = listStartIndex)
     val flingBehavior = rememberSnapFlingBehavior(lazyListState = state)
-    val itemHeightPx = remember { mutableIntStateOf(0) }
-    val itemHeightDp = pixelsToDp(itemHeightPx.intValue)
+    val itemHeightPx = remember(density.fontScale, textStyle) { mutableIntStateOf(0) }
+    val fallbackHeightDp = with(density) {
+        textStyle.lineHeight.takeOrElse { 24.sp }.toDp()
+    }
+    val itemHeightDp = maxOf(pixelsToDp(itemHeightPx.intValue), fallbackHeightDp)
 
     fun getItem(index: Int, items: List<String>) = items[index % items.size]
 
@@ -141,13 +180,16 @@ private fun InnerTextField(
 
     LaunchedEffect(selectedItem) {
         val index = values.indexOf(selectedItem)
-
-        state.scrollToItem(index)
+        if (index >= 0 && getItem(state.firstVisibleItemIndex, values) != selectedItem) {
+            state.scrollToItem(listStartIndex + index)
+        }
     }
 
     Box(
         contentAlignment = Alignment.Center,
-        modifier = Modifier.height(itemHeightDp)
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(itemHeightDp)
     ) {
         LazyColumn(
             state = state,
