@@ -1,11 +1,7 @@
 package com.elitonluiz1989.shoppist.items.components
 
-import ItemRowCurrencyText
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -27,9 +23,6 @@ import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxState
@@ -37,11 +30,7 @@ import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
@@ -59,93 +48,52 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewFontScale
 import androidx.compose.ui.unit.dp
 import com.elitonluiz1989.domain.Item
+import com.elitonluiz1989.domain.UnitType
 import com.elitonluiz1989.shoppist.R
 import com.elitonluiz1989.shoppist.items.ItemEvent
 import com.elitonluiz1989.shoppist.shared.currencyFormatter
 import com.elitonluiz1989.shoppist.shared.getCurrentLocale
 import com.elitonluiz1989.shoppist.shared.isLargeFontScale
+import com.elitonluiz1989.shoppist.shared.weightFormatter
 import com.elitonluiz1989.shoppist.ui.theme.ShoppistTheme
 
 @Composable
 fun ItemRow(
-    snackbarHostState: SnackbarHostState,
     haptics: HapticFeedback,
     onEvent: (ItemEvent) -> Unit,
+    onDeleteItem: (Item) -> Unit,
     item: Item,
     isEditing: Boolean = false,
     modifier: Modifier = Modifier
 ) {
-    val snackbarMessage = stringResource(R.string.items_screen_item_removed)
-    val snackbarActionLabel = stringResource(R.string.items_screen_item_removed_undo)
-    var itemPendingToRemove by remember { mutableStateOf<Item?>(null) }
-    var itemIsVisible by remember(item.id) { mutableStateOf(true) }
-
-    fun requestRemove() {
-        if (itemIsVisible) {
-            itemPendingToRemove = item
-            itemIsVisible = false
-            if (isEditing) {
-                onEvent(ItemEvent.reset)
-            }
-        }
-    }
-
     val dismissBoxState = rememberSwipeToDismissBoxState(
-        confirmValueChange = {
-            if (it == SwipeToDismissBoxValue.EndToStart) {
-                requestRemove()
+        confirmValueChange = { value ->
+            if (value == SwipeToDismissBoxValue.EndToStart) {
+                onDeleteItem(item)
+                true
+            } else {
+                false
             }
-
-            false
         }
     )
 
-    LaunchedEffect(itemPendingToRemove) {
-        itemPendingToRemove?.let { currentItemToRemove ->
-            val result = snackbarHostState.showSnackbar(
-                message = snackbarMessage,
-                actionLabel = snackbarActionLabel,
-                duration = SnackbarDuration.Short
+    SwipeToDismissBox(
+        state = dismissBoxState,
+        enableDismissFromStartToEnd = false,
+        backgroundContent = {
+            ItemRowBackground(dismissBoxState)
+        },
+        content = {
+            ItemRowContent(
+                item = item,
+                isEditing = isEditing,
+                haptics = haptics,
+                onEvent = onEvent,
+                onRequestDelete = { onDeleteItem(item) }
             )
-
-            if (result == SnackbarResult.ActionPerformed) {
-                itemIsVisible = true
-            } else {
-                onEvent(ItemEvent.Delete(currentItemToRemove))
-            }
-
-            itemPendingToRemove = null
-        }
-    }
-
-    LaunchedEffect(itemIsVisible, dismissBoxState.currentValue) {
-        if (itemIsVisible && dismissBoxState.currentValue != SwipeToDismissBoxValue.Settled) {
-            dismissBoxState.reset()
-        }
-    }
-
-    AnimatedVisibility(
-        visible = itemIsVisible,
-        exit = shrinkVertically() + fadeOut(),
+        },
         modifier = modifier
-    ) {
-        SwipeToDismissBox(
-            state = dismissBoxState,
-            enableDismissFromStartToEnd = false,
-            backgroundContent = {
-                ItemRowBackground(dismissBoxState)
-            },
-            content = {
-                ItemRowContent(
-                    item = item,
-                    isEditing = isEditing,
-                    haptics = haptics,
-                    onEvent = onEvent,
-                    onRequestDelete = ::requestRemove
-                )
-            }
-        )
-    }
+    )
 }
 
 @Composable
@@ -193,19 +141,34 @@ private fun ItemRowContent(
     val toggleCheckLabel = stringResource(R.string.items_screen_toggle_check_action)
     val locale = getCurrentLocale()
 
-    val subtitle = when {
-        item.quantity > 1 && item.price > 0 -> stringResource(
-            R.string.items_screen_item_unit_price,
-            item.quantity.toInt(),
-            currencyFormatter(item.price.toString(), locale)
-        )
+    val subtitle = when (item.unitType) {
+        UnitType.KILOGRAM -> {
+            val formattedWeight = weightFormatter(item.weightGrams, locale)
+            if (item.price > 0) {
+                stringResource(
+                    R.string.items_screen_item_weight_price,
+                    formattedWeight,
+                    currencyFormatter(item.price.toLong(), locale)
+                )
+            } else {
+                formattedWeight
+            }
+        }
 
-        item.quantity > 1 -> stringResource(
-            R.string.items_screen_item_unit_only,
-            item.quantity.toInt()
-        )
+        UnitType.UNIT -> when {
+            item.quantity > 1 && item.price > 0 -> stringResource(
+                R.string.items_screen_item_unit_price,
+                item.quantity.toInt(),
+                currencyFormatter(item.price.toLong(), locale)
+            )
 
-        else -> null
+            item.quantity > 1 -> stringResource(
+                R.string.items_screen_item_unit_only,
+                item.quantity.toInt()
+            )
+
+            else -> null
+        }
     }
 
     val containerColor = when {
@@ -323,7 +286,7 @@ private fun ItemRowContent(
                 ) {
                     if (item.total > 0) {
                         ItemRowCurrencyText(
-                            text = item.total.toString(),
+                            cents = item.total,
                             textAlign = TextAlign.End,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
@@ -388,7 +351,7 @@ private fun ItemRowContent(
 
                 if (item.total > 0) {
                     ItemRowCurrencyText(
-                        text = item.total.toString(),
+                        cents = item.total,
                         textAlign = TextAlign.End,
                         maxLines = 1,
                         softWrap = false,
@@ -417,9 +380,11 @@ fun ItemRowPreview() {
         ItemRowContent(
             item = Item(
                 id = 1,
-                name = "Café Arábica Torrado Especial 500g",
-                quantity = 2,
-                price = 2575,
+                name = "Picanha Bovina",
+                quantity = 1,
+                price = 6990,
+                unitType = UnitType.KILOGRAM,
+                weightGrams = 650,
                 isChecked = false
             ),
             isEditing = false,

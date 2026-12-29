@@ -18,10 +18,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.ShoppingCart
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -32,12 +32,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.elitonluiz1989.domain.Item
 import com.elitonluiz1989.shoppist.R
 import com.elitonluiz1989.shoppist.items.ItemEvent
 import com.elitonluiz1989.shoppist.items.ItemState
@@ -46,19 +48,36 @@ import com.elitonluiz1989.shoppist.items.ItemState
 fun ItemsList(
     state: ItemState,
     onEvent: (ItemEvent) -> Unit,
-    snackbarHostState: SnackbarHostState,
+    onDeleteItem: (Item) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val displayedItems = state.filteredAndSortedItems
+
     if (state.items.isEmpty()) {
-        EmptyItemsList(modifier = modifier)
+        EmptyStateMessage(
+            icon = Icons.Outlined.ShoppingCart,
+            title = stringResource(R.string.items_screen_empty_title),
+            subtitle = stringResource(R.string.items_screen_empty_subtitle),
+            modifier = modifier
+        )
+        return
+    }
+
+    if (displayedItems.isEmpty()) {
+        EmptyStateMessage(
+            icon = Icons.Filled.Search,
+            title = stringResource(R.string.items_screen_search_empty_title),
+            subtitle = stringResource(R.string.items_screen_search_empty_subtitle),
+            modifier = modifier
+        )
         return
     }
 
     val listState = rememberLazyListState()
     val haptics = LocalHapticFeedback.current
-    val activeItems = remember(state.items) { state.items.filter { !it.isChecked } }
-    val checkedItems = remember(state.items) { state.items.filter { it.isChecked } }
-    var previousCount by remember { mutableIntStateOf(state.items.size) }
+    val activeItems = remember(displayedItems) { displayedItems.filter { !it.isChecked } }
+    val checkedItems = remember(displayedItems) { displayedItems.filter { it.isChecked } }
+    var previousCount by remember(state.selectedListId) { mutableIntStateOf(state.items.size) }
 
     LazyColumn(
         state = listState,
@@ -71,9 +90,9 @@ fun ItemsList(
             key = { item -> item.id },
         ) { item ->
             ItemRow(
-                snackbarHostState = snackbarHostState,
                 haptics = haptics,
                 onEvent = onEvent,
+                onDeleteItem = onDeleteItem,
                 item = item,
                 isEditing = state.form.idValid && state.form.id == item.id,
                 modifier = Modifier.animateItem()
@@ -103,9 +122,9 @@ fun ItemsList(
                 key = { item -> item.id },
             ) { item ->
                 ItemRow(
-                    snackbarHostState = snackbarHostState,
                     haptics = haptics,
                     onEvent = onEvent,
+                    onDeleteItem = onDeleteItem,
                     item = item,
                     isEditing = state.form.idValid && state.form.id == item.id,
                     modifier = Modifier.animateItem()
@@ -115,7 +134,7 @@ fun ItemsList(
     }
 
     LaunchedEffect(state.items.size) {
-        if (state.items.size > previousCount && activeItems.isNotEmpty()) {
+        if (state.items.size > previousCount && activeItems.isNotEmpty() && state.searchQuery.isBlank()) {
             listState.animateScrollToItem(activeItems.lastIndex)
         }
         previousCount = state.items.size
@@ -123,7 +142,12 @@ fun ItemsList(
 }
 
 @Composable
-private fun EmptyItemsList(modifier: Modifier = Modifier) {
+private fun EmptyStateMessage(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    modifier: Modifier = Modifier
+) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
@@ -140,7 +164,7 @@ private fun EmptyItemsList(modifier: Modifier = Modifier) {
                 .background(MaterialTheme.colorScheme.primaryContainer)
         ) {
             Icon(
-                imageVector = Icons.Outlined.ShoppingCart,
+                imageVector = icon,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onPrimaryContainer,
                 modifier = Modifier.size(34.dp)
@@ -150,7 +174,7 @@ private fun EmptyItemsList(modifier: Modifier = Modifier) {
         Spacer(modifier = Modifier.height(16.dp))
 
         Text(
-            text = stringResource(R.string.items_screen_empty_title),
+            text = title,
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onBackground,
             textAlign = TextAlign.Center
@@ -159,7 +183,7 @@ private fun EmptyItemsList(modifier: Modifier = Modifier) {
         Spacer(modifier = Modifier.height(6.dp))
 
         Text(
-            text = stringResource(R.string.items_screen_empty_subtitle),
+            text = subtitle,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
